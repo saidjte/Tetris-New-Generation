@@ -48,6 +48,9 @@ import com.tetrisnewgeneration.game.themes.ThemeDefs
 import com.tetrisnewgeneration.game.ui.components.ConfirmDialog
 import com.tetrisnewgeneration.game.ui.components.CoinBadge
 import com.tetrisnewgeneration.game.ui.components.localizedText
+import com.tetrisnewgeneration.game.ui.fx.glass
+import com.tetrisnewgeneration.game.ui.fx.glassSource
+import com.tetrisnewgeneration.game.ui.fx.rememberGlassState
 import com.tetrisnewgeneration.game.ui.vm.StoreViewModel
 
 /**
@@ -77,61 +80,94 @@ fun StoreScreen(
     val categories = listOf(Category.THEME, Category.BLOCK_PACK, Category.EFFECT_PACK)
     val filtered = items.filter { it.category == categories[tab] }
 
-    Column(
+    // v1.9.0: theme backdrop blurred behind every glass card, the coin badge
+    // and the floating close pill.
+    val glass = rememberGlassState()
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(theme.backgroundTop)
-            .padding(vertical = 12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                stringResource(R.string.store_title),
-                color = theme.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
-            )
-            CoinBadge(theme, settings.coins)
-        }
-
-        TabRow(
-            selectedTabIndex = tab,
-            containerColor = Color.Transparent,
-            contentColor = theme.accent,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-        ) {
-            val labels = listOf(
-                stringResource(R.string.store_tab_themes),
-                stringResource(R.string.store_tab_blocks),
-                stringResource(R.string.store_tab_effects)
-            )
-            labels.forEachIndexed { i, label ->
-                Tab(selected = tab == i, onClick = {
-                    com.tetrisnewgeneration.game.audio.UiSounds.tab()
-                    tab = i
-                },
-                    text = { Text(label, fontSize = 12.sp, color = theme.textPrimary) })
+        Box(modifier = Modifier.fillMaxSize().glassSource(glass)) {
+            if (settings.imageBackgrounds) {
+                com.tetrisnewgeneration.game.ui.fx.BackdropLayer(
+                    theme = theme,
+                    reducedMotion = settings.reducedMotion
+                )
             }
         }
 
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(vertical = 12.dp)
         ) {
-            items(filtered, key = { it.id }) { item ->
-                StoreCard(
-                    item = item,
-                    theme = theme,
-                    owned = item.id in owned,
-                    selected = vm.isSelected(item.id, settings),
-                    onBuy = { pendingBuy = item },
-                    onSelect = {
-                        vm.select(item)
-                    }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.store_title),
+                    color = theme.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
                 )
+                CoinBadge(theme, settings.coins, glass = glass)
+            }
+
+            TabRow(
+                selectedTabIndex = tab,
+                containerColor = Color.Transparent,
+                contentColor = theme.accent,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                val labels = listOf(
+                    stringResource(R.string.store_tab_themes),
+                    stringResource(R.string.store_tab_blocks),
+                    stringResource(R.string.store_tab_effects)
+                )
+                labels.forEachIndexed { i, label ->
+                    Tab(selected = tab == i, onClick = {
+                        com.tetrisnewgeneration.game.audio.UiSounds.tab()
+                        tab = i
+                    },
+                        text = { Text(label, fontSize = 12.sp, color = theme.textPrimary) })
+                }
+            }
+
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(filtered, key = { it.id }) { item ->
+                    StoreCard(
+                        item = item,
+                        theme = theme,
+                        glass = glass,
+                        owned = item.id in owned,
+                        selected = vm.isSelected(item.id, settings),
+                        onBuy = { pendingBuy = item },
+                        onSelect = {
+                            vm.select(item)
+                        }
+                    )
+                }
+            }
+        }
+
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            Box(
+                modifier = Modifier
+                    .padding(bottom = 18.dp)
+                    .clip(RoundedCornerShape(50))
+                    .glass(glass, theme)
+                    .border(1.dp, theme.accent.copy(alpha = 0.6f), RoundedCornerShape(50))
+                    .clickable { onBack() }
+                    .padding(horizontal = 26.dp, vertical = 12.dp)
+            ) {
+                Text(stringResource(R.string.close), color = theme.textPrimary, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -176,19 +212,6 @@ fun StoreScreen(
             title = { Text(msg) }
         )
     }
-
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        Box(
-            modifier = Modifier
-                .padding(bottom = 18.dp)
-                .clip(RoundedCornerShape(50))
-                .background(theme.accent.copy(alpha = 0.9f))
-                .clickable { onBack() }
-                .padding(horizontal = 26.dp, vertical = 12.dp)
-        ) {
-            Text(stringResource(R.string.close), color = Color(0xFF0B0E1A), fontWeight = FontWeight.Bold)
-        }
-    }
 }
 
 private fun displayName(item: StoreItem): String = when (item.category) {
@@ -215,13 +238,17 @@ private fun StoreCard(
     owned: Boolean,
     selected: Boolean,
     onBuy: () -> Unit,
-    onSelect: () -> Unit
+    onSelect: () -> Unit,
+    glass: dev.chrisbanes.haze.HazeState? = null
 ) {
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = Modifier
             .clip(shape)
-            .background(theme.surface.copy(alpha = 0.92f))
+            .then(
+                if (glass != null) Modifier.glass(glass, theme)
+                else Modifier.background(theme.surface.copy(alpha = 0.92f))
+            )
             .border(
                 if (selected) 2.dp else 1.dp,
                 if (selected) theme.accent else theme.boardBorder.copy(alpha = 0.5f),

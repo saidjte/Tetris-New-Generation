@@ -58,20 +58,26 @@ import com.tetrisnewgeneration.game.ui.components.MiniPiece
 import com.tetrisnewgeneration.game.ui.components.TngCard
 import com.tetrisnewgeneration.game.ui.components.localizedText
 import com.tetrisnewgeneration.game.ui.components.rememberT99Sprites
+import com.tetrisnewgeneration.game.ui.fx.glass
 import com.tetrisnewgeneration.game.ui.vm.GameViewModel
+import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.min
 
 @Composable
-fun HudStat(label: String, value: String, theme: ThemeDef) {
+fun HudStat(label: String, value: String, theme: ThemeDef, glass: HazeState? = null) {
+    val surface = if (glass != null) {
+        Modifier.glass(glass, theme)
+    } else {
+        Modifier.background(theme.surface.copy(alpha = 0.85f))
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(theme.surface.copy(alpha = 0.85f))
+            .then(surface)
             .padding(horizontal = 8.dp, vertical = 4.dp)
-            .background(Color.Transparent)
     ) {
         Text(label, color = theme.textPrimary.copy(alpha = 0.7f), fontSize = 9.sp)
         // v1.4.0: futuristic Orbitron digits for every HUD number.
@@ -86,12 +92,17 @@ fun HudStat(label: String, value: String, theme: ThemeDef) {
 }
 
 @Composable
-fun PauseButton(theme: ThemeDef, onClick: () -> Unit) {
+fun PauseButton(theme: ThemeDef, glass: HazeState? = null, onClick: () -> Unit) {
+    val surface = if (glass != null) {
+        Modifier.glass(glass, theme)
+    } else {
+        Modifier.background(theme.surface.copy(alpha = 0.85f))
+    }
     Box(
         modifier = Modifier
             .size(40.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(theme.surface.copy(alpha = 0.85f))
+            .then(surface)
             .border(1.dp, theme.boardBorder.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
             .clickable { onClick() },
         contentAlignment = Alignment.Center
@@ -135,14 +146,21 @@ fun GoalProgress(ui: GameViewModel.UiState, theme: ThemeDef) {
 }
 
 @Composable
-fun HoldBox(theme: ThemeDef, typeIndex: Int?, canHold: Boolean, t99: Boolean = false) {
+fun HoldBox(
+    theme: ThemeDef,
+    typeIndex: Int?,
+    canHold: Boolean,
+    t99: Boolean = false,
+    glass: HazeState? = null
+) {
     val sprites = if (t99) rememberT99Sprites() else null
     // v1.5.0 (V6): the hold container glows with the theme accent while the
     // swap is available, and dims to a muted gray backdrop once consumed.
-    val containerColor = if (canHold) {
-        theme.boardBackground.copy(alpha = 0.9f)
-    } else {
-        Color(0xFF4A4A52).copy(alpha = 0.55f)
+    // v1.9.0: while the swap is available the container is real frosted glass.
+    val surface = when {
+        glass != null && canHold -> Modifier.glass(glass, theme)
+        canHold -> Modifier.background(theme.boardBackground.copy(alpha = 0.9f))
+        else -> Modifier.background(Color(0xFF4A4A52).copy(alpha = 0.55f))
     }
     val borderColor = when {
         typeIndex != null && canHold -> theme.accent
@@ -153,7 +171,7 @@ fun HoldBox(theme: ThemeDef, typeIndex: Int?, canHold: Boolean, t99: Boolean = f
         modifier = Modifier
             .size(56.dp, 40.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(containerColor)
+            .then(surface)
             .border(1.dp, borderColor, RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center
     ) {
@@ -183,6 +201,7 @@ fun HoldBox(theme: ThemeDef, typeIndex: Int?, canHold: Boolean, t99: Boolean = f
 fun GameControls(
     theme: ThemeDef,
     enabled: Boolean,
+    glass: HazeState? = null,
     onPress: (GameAction) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -190,24 +209,24 @@ fun GameControls(
             modifier = Modifier.fillMaxWidth().height(52.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            ControlButton(theme, "⟲", Modifier.weight(1f), enabled) { onPress(GameAction.RotateCcw) }
-            ControlButton(theme, "⟳", Modifier.weight(1f), enabled) { onPress(GameAction.RotateCw) }
-            ControlButton(theme, "⤓", Modifier.weight(1f), enabled) { onPress(GameAction.HardDrop) }
-            ControlButton(theme, "⇄", Modifier.weight(1f), enabled) { onPress(GameAction.Hold) }
+            ControlButton(theme, "⟲", Modifier.weight(1f), enabled, glass) { onPress(GameAction.RotateCcw) }
+            ControlButton(theme, "⟳", Modifier.weight(1f), enabled, glass) { onPress(GameAction.RotateCw) }
+            ControlButton(theme, "⤓", Modifier.weight(1f), enabled, glass) { onPress(GameAction.HardDrop) }
+            ControlButton(theme, "⇄", Modifier.weight(1f), enabled, glass) { onPress(GameAction.Hold) }
         }
         Spacer(Modifier.height(6.dp))
         Row(
             modifier = Modifier.fillMaxWidth().height(56.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            RepeatingButton(theme, "◀", Modifier.weight(1f), enabled,
+            RepeatingButton(theme, "◀", Modifier.weight(1f), enabled, glass,
                 onDown = { onPress(GameAction.MoveLeft) },
                 onRepeat = { onPress(GameAction.MoveLeft) })
-            RepeatingButton(theme, "▼", Modifier.weight(1f), enabled,
+            RepeatingButton(theme, "▼", Modifier.weight(1f), enabled, glass,
                 onDown = { onPress(GameAction.SoftDropOn) },
                 onRepeat = { },
                 onUp = { onPress(GameAction.SoftDropOff) })
-            RepeatingButton(theme, "▶", Modifier.weight(1f), enabled,
+            RepeatingButton(theme, "▶", Modifier.weight(1f), enabled, glass,
                 onDown = { onPress(GameAction.MoveRight) },
                 onRepeat = { onPress(GameAction.MoveRight) })
         }
@@ -387,12 +406,20 @@ private fun ControlButton(
     glyph: String,
     modifier: Modifier = Modifier,
     enabled: Boolean,
+    glass: HazeState? = null,
     onClick: () -> Unit
 ) {
+    val surface = if (glass != null) {
+        Modifier.glass(glass, theme).then(
+            if (enabled) Modifier else Modifier.background(theme.surface.copy(alpha = 0.45f))
+        )
+    } else {
+        Modifier.background(if (enabled) theme.surface else theme.surface.copy(alpha = 0.4f))
+    }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(if (enabled) theme.surface else theme.surface.copy(alpha = 0.4f))
+            .then(surface)
             .border(1.dp, theme.boardBorder.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
             .pointerInput(enabled) {
                 if (enabled) detectTapGestures { _ -> onClick() }
@@ -414,6 +441,7 @@ private fun RepeatingButton(
     glyph: String,
     modifier: Modifier = Modifier,
     enabled: Boolean,
+    glass: HazeState? = null,
     onDown: () -> Unit,
     onRepeat: () -> Unit,
     onUp: (() -> Unit)? = null
@@ -431,12 +459,25 @@ private fun RepeatingButton(
         }
     }
 
+    val baseSurface = if (glass != null) {
+        Modifier.glass(glass, theme).then(
+            if (enabled) Modifier else Modifier.background(theme.surface.copy(alpha = 0.45f))
+        )
+    } else {
+        Modifier.background(
+            if (pressed && enabled) theme.accent.copy(alpha = 0.35f)
+            else if (enabled) theme.surface else theme.surface.copy(alpha = 0.4f)
+        )
+    }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(
-                if (pressed && enabled) theme.accent.copy(alpha = 0.35f)
-                else if (enabled) theme.surface else theme.surface.copy(alpha = 0.4f)
+            .then(baseSurface)
+            // Pressed feedback paints over the glass.
+            .then(
+                if (glass != null && pressed && enabled) {
+                    Modifier.background(theme.accent.copy(alpha = 0.35f))
+                } else Modifier
             )
             .border(1.dp, theme.boardBorder.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
             .pointerInput(enabled) {
@@ -470,12 +511,19 @@ fun PauseOverlay(
     theme: ThemeDef,
     onResume: () -> Unit,
     onRestart: () -> Unit,
-    onHome: () -> Unit
+    onHome: () -> Unit,
+    glass: HazeState? = null
 ) {
+    // v1.9.0: the whole frozen round blurs behind the frosted pause sheet.
+    val scrim = if (glass != null) {
+        Modifier.glass(glass, theme)
+    } else {
+        Modifier.background(Color(0xB0050713))
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xB0050713)),
+            .then(scrim),
         contentAlignment = Alignment.Center
     ) {
         TngCard(theme = theme, modifier = Modifier.fillMaxWidth().padding(32.dp)) {
@@ -520,7 +568,8 @@ fun RoundSummaryDialog(
     onRetry: () -> Unit,
     onNextStage: () -> Unit,
     onHome: () -> Unit,
-    onShare: () -> Unit
+    onShare: () -> Unit,
+    glass: HazeState? = null
 ) {
     val won = ui.won
     val isChallenge = modeKey.startsWith("ch_")
@@ -551,10 +600,16 @@ fun RoundSummaryDialog(
 
     val hasNextAdventure = adventure != null && AdventureLevels.byId(adventure.id + 1) != null
 
+    // v1.9.0: the finished round blurs behind the frosted summary sheet.
+    val scrim = if (glass != null) {
+        Modifier.glass(glass, theme)
+    } else {
+        Modifier.background(Color(0xC0050713))
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xC0050713))
+            .then(scrim)
             .verticalScroll(rememberScrollState()),
         contentAlignment = Alignment.Center
     ) {

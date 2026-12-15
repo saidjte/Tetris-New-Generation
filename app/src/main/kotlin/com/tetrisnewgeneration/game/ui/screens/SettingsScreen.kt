@@ -34,6 +34,9 @@ import com.tetrisnewgeneration.game.themes.ThemeDef
 import com.tetrisnewgeneration.game.ui.components.ConfirmDialog
 import com.tetrisnewgeneration.game.ui.components.SectionTitle
 import com.tetrisnewgeneration.game.ui.components.TngCard
+import com.tetrisnewgeneration.game.ui.fx.glass
+import com.tetrisnewgeneration.game.ui.fx.glassSource
+import com.tetrisnewgeneration.game.ui.fx.rememberGlassState
 
 /** Player settings: language, audio, haptics, motion, reset progress, about. */
 @Composable
@@ -53,10 +56,24 @@ fun SettingsScreen(
         if (confirmReset) com.tetrisnewgeneration.game.audio.UiSounds.modalShow()
     }
 
+    // v1.9.0: theme backdrop blurred behind every glass card.
+    val glass = rememberGlassState()
+
+    Box(modifier = Modifier.fillMaxSize().background(theme.backgroundTop)) {
+        Box(modifier = Modifier.fillMaxSize().glassSource(glass)) {
+            if (settings.imageBackgrounds) {
+                com.tetrisnewgeneration.game.ui.fx.BackdropLayer(
+                    theme = theme,
+                    reducedMotion = settings.reducedMotion
+                )
+            } else {
+                HomeBackdrop(theme)
+            }
+        }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(theme.backgroundTop)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 16.dp)
     ) {
@@ -68,7 +85,7 @@ fun SettingsScreen(
 
         // Language
         SectionTitle(stringResource(R.string.settings_language), theme)
-        TngCard(theme, modifier = Modifier.fillMaxWidth()) {
+        TngCard(theme, modifier = Modifier.fillMaxWidth(), glass = glass) {
             Row {
                 LanguageChip("system", stringResource(R.string.lang_system),
                     settings.language == "system", theme) { onChange { copy(language = "system") } }
@@ -83,7 +100,7 @@ fun SettingsScreen(
 
         // Audio
         SectionTitle(stringResource(R.string.settings_music), theme)
-        TngCard(theme, modifier = Modifier.fillMaxWidth()) {
+        TngCard(theme, modifier = Modifier.fillMaxWidth(), glass = glass) {
             ToggleRow(
                 stringResource(R.string.settings_music),
                 settings.musicEnabled, theme
@@ -119,7 +136,7 @@ fun SettingsScreen(
 
         // Experience
         SectionTitle(stringResource(R.string.settings_reduced_motion), theme)
-        TngCard(theme, modifier = Modifier.fillMaxWidth()) {
+        TngCard(theme, modifier = Modifier.fillMaxWidth(), glass = glass) {
             ToggleRow(
                 stringResource(R.string.settings_haptics),
                 settings.hapticsEnabled, theme
@@ -136,7 +153,7 @@ fun SettingsScreen(
 
         // v1.5.0 (V8/V1): effects intensity + image backgrounds
         SectionTitle(stringResource(R.string.settings_fx_intensity), theme)
-        TngCard(theme, modifier = Modifier.fillMaxWidth()) {
+        TngCard(theme, modifier = Modifier.fillMaxWidth(), glass = glass) {
             Row {
                 FxChip("low", stringResource(R.string.fx_low),
                     settings.effectsIntensity == "low", theme) {
@@ -180,7 +197,7 @@ fun SettingsScreen(
 
         // About
         SectionTitle(stringResource(R.string.settings_about), theme)
-        TngCard(theme, modifier = Modifier.fillMaxWidth()) {
+        TngCard(theme, modifier = Modifier.fillMaxWidth(), glass = glass) {
             Text(
                 stringResource(R.string.about_text),
                 color = theme.textPrimary.copy(alpha = 0.8f),
@@ -193,7 +210,7 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-                .background(theme.accent.copy(alpha = 0.16f))
+                .glass(glass, theme)
                 .clickable { onBack() }
                 .padding(vertical = 13.dp),
             contentAlignment = Alignment.Center
@@ -201,6 +218,7 @@ fun SettingsScreen(
             Text(stringResource(R.string.close), color = theme.textPrimary, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(20.dp))
+    }
     }
 
         if (confirmReset) {

@@ -78,6 +78,9 @@ import com.tetrisnewgeneration.game.ui.components.ShockwaveFx
 import com.tetrisnewgeneration.game.ui.components.localizedText
 import com.tetrisnewgeneration.game.ui.fx.CountdownSteps
 import com.tetrisnewgeneration.game.ui.fx.FxMath
+import com.tetrisnewgeneration.game.ui.fx.glass
+import com.tetrisnewgeneration.game.ui.fx.glassSource
+import com.tetrisnewgeneration.game.ui.fx.rememberGlassState
 import com.tetrisnewgeneration.game.ui.vm.GameViewModel
 import androidx.compose.runtime.withFrameNanos
 import kotlin.math.cos
@@ -107,6 +110,12 @@ fun GameScreen(
     val vm: GameViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val ui by vm.ui.collectAsState()
     val haptics = LocalHapticFeedback.current
+
+    // v1.9.0: two Haze glass states. chromeGlass blurs the near-static
+    // backdrop behind HUD chips and the control pad; overlayGlass blurs the
+    // whole (frozen while shown) game behind the pause / summary overlays.
+    val chromeGlass = rememberGlassState()
+    val overlayGlass = rememberGlassState()
 
     val config = remember(modeKey) { resolveConfig(modeKey) }
 
@@ -357,10 +366,12 @@ fun GameScreen(
     Box(modifier = Modifier.fillMaxSize().background(theme.backgroundTop)) {
         // v1.5.0 (V1): optional image backdrop (tinted photo layer + parallax
         // stars). Disabling it in settings restores the plain gradient exactly.
+        // v1.9.0: the backdrop is also the blur source of the HUD chrome glass.
         if (imageBackgrounds) {
             com.tetrisnewgeneration.game.ui.fx.BackdropLayer(
                 theme = theme,
-                reducedMotion = reducedMotion
+                reducedMotion = reducedMotion,
+                modifier = Modifier.glassSource(chromeGlass)
             )
         }
         // Full-screen gesture layer sits at the BOTTOM of the box: every
@@ -375,6 +386,9 @@ fun GameScreen(
             )
         }
 
+        // v1.9.0: the gameplay column is the blur source of the overlay glass
+        // (pause / round summary) — it is static whenever those are on screen.
+        Box(modifier = Modifier.fillMaxSize().glassSource(overlayGlass)) {
         Column(
             modifier = Modifier.fillMaxSize().padding(8.dp)
         ) {
@@ -383,17 +397,17 @@ fun GameScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                HudStat(stringResource(R.string.hud_score), formatNumber(ui.score), theme)
+                HudStat(stringResource(R.string.hud_score), formatNumber(ui.score), theme, glass = chromeGlass)
                 Spacer(Modifier.width(6.dp))
-                HudStat(stringResource(R.string.hud_level), ui.level.toString(), theme)
+                HudStat(stringResource(R.string.hud_level), ui.level.toString(), theme, glass = chromeGlass)
                 Spacer(Modifier.width(6.dp))
-                HudStat(stringResource(R.string.hud_lines), ui.lines.toString(), theme)
+                HudStat(stringResource(R.string.hud_lines), ui.lines.toString(), theme, glass = chromeGlass)
                 Spacer(Modifier.weight(1f))
                 ui.timeLeftMs?.let { left ->
-                    HudStat(stringResource(R.string.hud_time), formatTime(left), theme)
+                    HudStat(stringResource(R.string.hud_time), formatTime(left), theme, glass = chromeGlass)
                     Spacer(Modifier.width(6.dp))
                 }
-                PauseButton(theme) { vm.pauseRound(saveSession = true) }
+                PauseButton(theme, glass = chromeGlass) { vm.pauseRound(saveSession = true) }
             }
 
             // ---- Goal progress
@@ -410,7 +424,7 @@ fun GameScreen(
                     modifier = Modifier.width(64.dp)
                 ) {
                     Text(stringResource(R.string.hud_hold), color = theme.textPrimary, fontSize = 11.sp)
-                    HoldBox(theme, ui.holdType, ui.canHold, t99 = t99)
+                    HoldBox(theme, ui.holdType, ui.canHold, t99 = t99, glass = chromeGlass)
                     Spacer(Modifier.height(8.dp))
                     if (ui.combo > 0) {
                         // v1.6.0 (V5): the chip scales with the same combo-
@@ -514,6 +528,7 @@ fun GameScreen(
                             modifier = Modifier
                                 .size(width = 44.dp, height = 26.dp)
                                 .clip(RoundedCornerShape(8.dp))
+                                .glass(chromeGlass, theme)
                                 .border(
                                     1.dp,
                                     // v1.5.0 (V6): the next piece glows while it waits.
@@ -549,9 +564,11 @@ fun GameScreen(
             GameControls(
                 theme = theme,
                 enabled = !ui.paused && !ui.finished,
+                glass = chromeGlass,
                 onPress = { action -> vm.onAction(action) }
             )
         }
+        } // end overlay-glass source wrapper
 
         // Transient event banner (T-SPIN / B2B / TETRIS ...) — big, animated,
         // color-coded and pulsing so it is impossible to miss mid-game.
@@ -599,6 +616,7 @@ fun GameScreen(
         if (ui.paused && !ui.finished) {
             PauseOverlay(
                 theme = theme,
+                glass = overlayGlass,
                 onResume = { vm.resumeRound() },
                 onRestart = { vm.restart() },
                 onHome = { vm.quitToHome(); onHome() }
@@ -610,6 +628,7 @@ fun GameScreen(
             RoundSummaryDialog(
                 ui = ui,
                 theme = theme,
+                glass = overlayGlass,
                 modeKey = modeKey,
                 onRetry = { vm.restart() },
                 onNextStage = { vm.quitToHome(); onHome() },

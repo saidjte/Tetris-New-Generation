@@ -99,6 +99,7 @@ fun AppNav(settings: PlayerSettings) {
         composable(Routes.MODES) {
             ModeSelectScreen(
                 theme = com.tetrisnewgeneration.game.themes.ThemeDefs.byId(settings.themeId),
+                settings = settings,
                 bestScores = { modeId -> container.scoreRepository.bestForMode(modeId) },
                 adventureStates = {
                     container.progressRepository.adventureStates()
@@ -162,6 +163,7 @@ fun AppNav(settings: PlayerSettings) {
         composable(Routes.TASKS) {
             TasksScreen(
                 theme = com.tetrisnewgeneration.game.themes.ThemeDefs.byId(settings.themeId),
+                settings = settings,
                 onBack = { nav.popBackStack() }
             )
         }
@@ -169,6 +171,7 @@ fun AppNav(settings: PlayerSettings) {
         composable(Routes.STATS) {
             StatsScreen(
                 theme = com.tetrisnewgeneration.game.themes.ThemeDefs.byId(settings.themeId),
+                settings = settings,
                 loadStats = { container.scoreRepository.allStats() },
                 loadModeBests = {
                     val ids = listOf(
@@ -213,6 +216,7 @@ fun AppNav(settings: PlayerSettings) {
         composable(Routes.HOWTO) {
             com.tetrisnewgeneration.game.ui.screens.HowToPlayScreen(
                 theme = com.tetrisnewgeneration.game.themes.ThemeDefs.byId(settings.themeId),
+                settings = settings,
                 onBack = { nav.popBackStack() }
             )
         }

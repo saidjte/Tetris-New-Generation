@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tetrisnewgeneration.game.R
+import com.tetrisnewgeneration.game.data.settings.PlayerSettings
 import com.tetrisnewgeneration.game.modes.AdventureLevels
 import com.tetrisnewgeneration.game.modes.Challenges
 import com.tetrisnewgeneration.game.modes.Modes
@@ -38,6 +39,9 @@ import com.tetrisnewgeneration.game.themes.ThemeDef
 import com.tetrisnewgeneration.game.ui.components.SectionTitle
 import com.tetrisnewgeneration.game.ui.components.TngCard
 import com.tetrisnewgeneration.game.ui.components.localizedText
+import com.tetrisnewgeneration.game.ui.fx.glass
+import com.tetrisnewgeneration.game.ui.fx.glassSource
+import com.tetrisnewgeneration.game.ui.fx.rememberGlassState
 
 /**
  * Mode selection hub: simple modes as cards (with per-mode best score),
@@ -46,6 +50,7 @@ import com.tetrisnewgeneration.game.ui.components.localizedText
 @Composable
 fun ModeSelectScreen(
     theme: ThemeDef,
+    settings: PlayerSettings,
     bestScores: suspend (String) -> Long,
     adventureStates: suspend () -> Map<Int, Boolean>,
     challengeStates: suspend () -> Map<String, Boolean>,
@@ -74,10 +79,24 @@ fun ModeSelectScreen(
         pzl = puzzleStates()
     }
 
+    // v1.9.0: theme backdrop blurred behind every glass mode card.
+    val glass = rememberGlassState()
+
+    Box(modifier = Modifier.fillMaxSize().background(theme.backgroundTop)) {
+        Box(modifier = Modifier.fillMaxSize().glassSource(glass)) {
+            if (settings.imageBackgrounds) {
+                com.tetrisnewgeneration.game.ui.fx.BackdropLayer(
+                    theme = theme,
+                    reducedMotion = settings.reducedMotion
+                )
+            } else {
+                HomeBackdrop(theme)
+            }
+        }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(theme.backgroundTop)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 16.dp)
     ) {
@@ -96,7 +115,8 @@ fun ModeSelectScreen(
                 title = localizedText(arabicName(mode.id), englishName(mode.id)),
                 desc = localizedText(arabicDesc(mode.id), englishDesc(mode.id)),
                 best = best[mode.id] ?: 0L,
-                onClick = { onLaunchSimple(mode.id) }
+                onClick = { onLaunchSimple(mode.id) },
+                glass = glass
             )
             Spacer(Modifier.height(10.dp))
         }
@@ -106,7 +126,7 @@ fun ModeSelectScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             for ((minutes, _) in Modes.timeAttackPresets) {
                 TngCard(theme, modifier = Modifier.weight(1f),
-                    onClick = { onLaunchTimeAttack(minutes) }) {
+                    onClick = { onLaunchTimeAttack(minutes) }, glass = glass) {
                     Text(
                         stringResource(R.string.minutes_fmt, minutes),
                         color = theme.textPrimary, fontWeight = FontWeight.Bold
@@ -124,7 +144,7 @@ fun ModeSelectScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             for ((level, _) in Modes.speedPresets) {
                 TngCard(theme, modifier = Modifier.weight(1f),
-                    onClick = { onLaunchSpeed(level) }) {
+                    onClick = { onLaunchSpeed(level) }, glass = glass) {
                     Text(
                         stringResource(R.string.level_fmt, level),
                         color = theme.textPrimary, fontWeight = FontWeight.Bold
@@ -142,7 +162,7 @@ fun ModeSelectScreen(
         for (c in Challenges.all) {
             val done = chl[c.id] == true
             TngCard(theme, modifier = Modifier.fillMaxWidth(),
-                onClick = { onLaunchChallenge(c.id) }) {
+                onClick = { onLaunchChallenge(c.id) }, glass = glass) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -177,7 +197,7 @@ fun ModeSelectScreen(
         for (p in Puzzles.all) {
             val done = p.id in pzl
             TngCard(theme, modifier = Modifier.fillMaxWidth(),
-                onClick = { onLaunchPuzzle(p.id) }) {
+                onClick = { onLaunchPuzzle(p.id) }, glass = glass) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -211,7 +231,8 @@ fun ModeSelectScreen(
             TngCard(
                 theme,
                 modifier = Modifier.fillMaxWidth(),
-                onClick = if (unlocked) ({ onLaunchAdventure(a.id) }) else null
+                onClick = if (unlocked) ({ onLaunchAdventure(a.id) }) else null,
+                glass = glass
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -242,7 +263,7 @@ fun ModeSelectScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-                .background(theme.accent.copy(alpha = 0.16f))
+                .glass(glass, theme)
                 .clickable { onBack() }
                 .padding(vertical = 13.dp),
             contentAlignment = Alignment.Center
@@ -252,6 +273,7 @@ fun ModeSelectScreen(
         }
         Spacer(Modifier.height(20.dp))
     }
+    }
 }
 
 @Composable
@@ -260,9 +282,10 @@ private fun ModeCard(
     title: String,
     desc: String,
     best: Long,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    glass: dev.chrisbanes.haze.HazeState? = null
 ) {
-    TngCard(theme = theme, modifier = Modifier.fillMaxWidth(), onClick = onClick) {
+    TngCard(theme = theme, modifier = Modifier.fillMaxWidth(), onClick = onClick, glass = glass) {
         Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
         Text(
             desc,

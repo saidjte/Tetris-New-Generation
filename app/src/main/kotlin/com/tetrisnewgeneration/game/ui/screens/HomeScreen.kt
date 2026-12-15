@@ -39,6 +39,8 @@ import com.tetrisnewgeneration.game.ui.components.CoinBadge
 import com.tetrisnewgeneration.game.ui.components.MenuButtonRow
 import com.tetrisnewgeneration.game.ui.components.PrimaryActionButton
 import com.tetrisnewgeneration.game.ui.components.TngCard
+import com.tetrisnewgeneration.game.ui.fx.glassSource
+import com.tetrisnewgeneration.game.ui.fx.rememberGlassState
 import java.util.Locale
 
 /**
@@ -63,17 +65,21 @@ fun HomeScreen(
     val xpNeeded = remember(settings.playerLevel) {
         ProgressionRepository.xpNeeded(settings.playerLevel)
     }
+    // v1.9.0: the animated backdrop is the blur source behind every glass card.
+    val glass = rememberGlassState()
 
     Box(modifier = Modifier.fillMaxSize().background(theme.backgroundTop)) {
         // v1.5.0 (V1): image backdrop layer; disabling it in settings brings
         // back the original falling-block silhouettes exactly.
-        if (settings.imageBackgrounds) {
-            com.tetrisnewgeneration.game.ui.fx.BackdropLayer(
-                theme = theme,
-                reducedMotion = settings.reducedMotion
-            )
-        } else {
-            HomeBackdrop(theme)
+        Box(modifier = Modifier.fillMaxSize().glassSource(glass)) {
+            if (settings.imageBackgrounds) {
+                com.tetrisnewgeneration.game.ui.fx.BackdropLayer(
+                    theme = theme,
+                    reducedMotion = settings.reducedMotion
+                )
+            } else {
+                HomeBackdrop(theme)
+            }
         }
 
         Column(
@@ -121,7 +127,7 @@ fun HomeScreen(
             Spacer(Modifier.height(22.dp))
 
             // Player progress strip
-            TngCard(theme = theme, modifier = Modifier.fillMaxWidth()) {
+            TngCard(theme = theme, modifier = Modifier.fillMaxWidth(), glass = glass) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -136,7 +142,7 @@ fun HomeScreen(
                             fontSize = 10.sp
                         )
                     }
-                    CoinBadge(theme, settings.coins)
+                    CoinBadge(theme, settings.coins, glass = glass)
                 }
                 Spacer(Modifier.height(8.dp))
                 LinearProgressIndicator(
@@ -168,26 +174,26 @@ fun HomeScreen(
 
             Spacer(Modifier.height(18.dp))
 
-            MenuButtonRow(stringResource(R.string.btn_modes), theme, onClick = onModes)
+            MenuButtonRow(stringResource(R.string.btn_modes), theme, glass = glass, onClick = onModes)
             Spacer(Modifier.height(10.dp))
-            MenuButtonRow(stringResource(R.string.btn_howto), theme, onClick = onHowTo)
+            MenuButtonRow(stringResource(R.string.btn_howto), theme, glass = glass, onClick = onHowTo)
             Spacer(Modifier.height(10.dp))
-            MenuButtonRow(stringResource(R.string.btn_store), theme, onClick = onStore)
+            MenuButtonRow(stringResource(R.string.btn_store), theme, glass = glass, onClick = onStore)
             Spacer(Modifier.height(10.dp))
-            MenuButtonRow(stringResource(R.string.btn_tasks), theme, onClick = onTasks)
+            MenuButtonRow(stringResource(R.string.btn_tasks), theme, glass = glass, onClick = onTasks)
             Spacer(Modifier.height(10.dp))
-            MenuButtonRow(stringResource(R.string.btn_stats), theme, onClick = onStats)
+            MenuButtonRow(stringResource(R.string.btn_stats), theme, glass = glass, onClick = onStats)
             Spacer(Modifier.height(10.dp))
-            MenuButtonRow(stringResource(R.string.btn_settings), theme, onClick = onSettings)
+            MenuButtonRow(stringResource(R.string.btn_settings), theme, glass = glass, onClick = onSettings)
 
             Spacer(Modifier.height(26.dp))
         }
     }
 }
 
-/** Decorative falling-block silhouettes behind the home content. */
+/** Decorative falling-block silhouettes behind glass content. */
 @Composable
-private fun HomeBackdrop(theme: ThemeDef) {
+internal fun HomeBackdrop(theme: ThemeDef) {
     androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
         val cell = size.width / 14f
         val shapes = listOf(

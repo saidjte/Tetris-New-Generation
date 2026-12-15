@@ -29,11 +29,15 @@ import androidx.compose.ui.unit.sp
 import com.tetrisnewgeneration.game.R
 import com.tetrisnewgeneration.game.data.repo.ScoreRepository
 import com.tetrisnewgeneration.game.data.repo.StatKeys
+import com.tetrisnewgeneration.game.data.settings.PlayerSettings
 import com.tetrisnewgeneration.game.modes.Modes
 import com.tetrisnewgeneration.game.themes.ThemeDef
 import com.tetrisnewgeneration.game.ui.components.SectionTitle
 import com.tetrisnewgeneration.game.ui.components.StatTile
 import com.tetrisnewgeneration.game.ui.components.TngCard
+import com.tetrisnewgeneration.game.ui.fx.glass
+import com.tetrisnewgeneration.game.ui.fx.glassSource
+import com.tetrisnewgeneration.game.ui.fx.rememberGlassState
 
 /** Lifetime statistics + best score per mode. */
 @Composable
@@ -41,6 +45,7 @@ fun StatsScreen(
     theme: ThemeDef,
     loadStats: suspend () -> Map<String, Long>,
     loadModeBests: suspend () -> List<Pair<String, Long>>,
+    settings: PlayerSettings,
     onBack: () -> Unit
 ) {
     var stats by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
@@ -51,10 +56,24 @@ fun StatsScreen(
         modeBests = loadModeBests()
     }
 
+    // v1.9.0: theme backdrop blurred behind every glass tile and card.
+    val glass = rememberGlassState()
+
+    Box(modifier = Modifier.fillMaxSize().background(theme.backgroundTop)) {
+        Box(modifier = Modifier.fillMaxSize().glassSource(glass)) {
+            if (settings.imageBackgrounds) {
+                com.tetrisnewgeneration.game.ui.fx.BackdropLayer(
+                    theme = theme,
+                    reducedMotion = settings.reducedMotion
+                )
+            } else {
+                HomeBackdrop(theme)
+            }
+        }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(theme.backgroundTop)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 16.dp)
     ) {
@@ -68,54 +87,54 @@ fun StatsScreen(
             StatTile(
                 stringResource(R.string.stat_rounds),
                 (stats[StatKeys.GAMES_PLAYED] ?: 0).toString(),
-                theme, modifier = Modifier.weight(1f).padding(4.dp)
+                theme, modifier = Modifier.weight(1f).padding(4.dp), glass = glass
             )
             StatTile(
                 stringResource(R.string.stat_lines),
                 (stats[StatKeys.TOTAL_LINES] ?: 0).toString(),
-                theme, modifier = Modifier.weight(1f).padding(4.dp)
+                theme, modifier = Modifier.weight(1f).padding(4.dp), glass = glass
             )
         }
         Row {
             StatTile(
                 stringResource(R.string.stat_score),
                 (stats[StatKeys.TOTAL_SCORE] ?: 0).toString(),
-                theme, modifier = Modifier.weight(1f).padding(4.dp)
+                theme, modifier = Modifier.weight(1f).padding(4.dp), glass = glass
             )
             StatTile(
                 stringResource(R.string.stat_tetrises),
                 (stats[StatKeys.TETRISES] ?: 0).toString(),
-                theme, modifier = Modifier.weight(1f).padding(4.dp)
+                theme, modifier = Modifier.weight(1f).padding(4.dp), glass = glass
             )
         }
         Row {
             StatTile(
                 stringResource(R.string.stat_max_combo),
                 (stats[StatKeys.MAX_COMBO] ?: 0).toString(),
-                theme, modifier = Modifier.weight(1f).padding(4.dp)
+                theme, modifier = Modifier.weight(1f).padding(4.dp), glass = glass
             )
             StatTile(
                 stringResource(R.string.stat_max_level),
                 (stats[StatKeys.MAX_LEVEL] ?: 0).toString(),
-                theme, modifier = Modifier.weight(1f).padding(4.dp)
+                theme, modifier = Modifier.weight(1f).padding(4.dp), glass = glass
             )
         }
         Row {
             StatTile(
                 stringResource(R.string.stat_time),
                 formatDuration(stats[StatKeys.TOTAL_TIME_MS] ?: 0),
-                theme, modifier = Modifier.weight(1f).padding(4.dp)
+                theme, modifier = Modifier.weight(1f).padding(4.dp), glass = glass
             )
             StatTile(
                 stringResource(R.string.stat_hard_drops),
                 (stats[StatKeys.HARD_DROPS] ?: 0).toString(),
-                theme, modifier = Modifier.weight(1f).padding(4.dp)
+                theme, modifier = Modifier.weight(1f).padding(4.dp), glass = glass
             )
         }
 
         SectionTitle(stringResource(R.string.stat_by_mode), theme)
         for ((modeId, best) in modeBests) {
-            TngCard(theme, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            TngCard(theme, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), glass = glass) {
                 Row {
                     Text(
                         modeDisplayName(modeId),
@@ -132,7 +151,7 @@ fun StatsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-                .background(theme.accent.copy(alpha = 0.16f))
+                .glass(glass, theme)
                 .clickable { onBack() }
                 .padding(vertical = 13.dp),
             contentAlignment = Alignment.Center
@@ -140,6 +159,7 @@ fun StatsScreen(
             Text(stringResource(R.string.close), color = theme.textPrimary, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(20.dp))
+    }
     }
 }
 

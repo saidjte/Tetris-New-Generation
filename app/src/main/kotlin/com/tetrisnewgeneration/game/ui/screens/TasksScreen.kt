@@ -1,6 +1,7 @@
 package com.tetrisnewgeneration.game.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,26 +33,48 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tetrisnewgeneration.game.R
+import com.tetrisnewgeneration.game.data.settings.PlayerSettings
 import com.tetrisnewgeneration.game.progression.AchievementDefs
 import com.tetrisnewgeneration.game.themes.ThemeDef
 import com.tetrisnewgeneration.game.ui.components.CoinBadge
 import com.tetrisnewgeneration.game.ui.components.TngCard
 import com.tetrisnewgeneration.game.ui.components.localizedText
+import com.tetrisnewgeneration.game.ui.fx.glass
+import com.tetrisnewgeneration.game.ui.fx.glassSource
+import com.tetrisnewgeneration.game.ui.fx.rememberGlassState
 import com.tetrisnewgeneration.game.ui.vm.TasksViewModel
 
 /** Achievements (permanent) + daily tasks with claimable rewards. */
 @Composable
-fun TasksScreen(theme: ThemeDef, onBack: () -> Unit) {
+fun TasksScreen(
+    theme: ThemeDef,
+    settings: PlayerSettings,
+    onBack: () -> Unit
+) {
     val vm: TasksViewModel = viewModel()
     val ui by vm.ui.collectAsState()
     var tab by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) { vm.load() }
 
+    // v1.9.0: theme backdrop blurred behind every glass card and pill.
+    val glass = rememberGlassState()
+
+    Box(modifier = Modifier.fillMaxSize().background(theme.backgroundTop)) {
+        Box(modifier = Modifier.fillMaxSize().glassSource(glass)) {
+            if (settings.imageBackgrounds) {
+                com.tetrisnewgeneration.game.ui.fx.BackdropLayer(
+                    theme = theme,
+                    reducedMotion = settings.reducedMotion
+                )
+            } else {
+                HomeBackdrop(theme)
+            }
+        }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(theme.backgroundTop)
             .padding(vertical = 12.dp)
     ) {
         Row(
@@ -63,7 +86,7 @@ fun TasksScreen(theme: ThemeDef, onBack: () -> Unit) {
                 color = theme.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
-            CoinBadge(theme, ui.coins)
+            CoinBadge(theme, ui.coins, glass = glass)
         }
 
         TabRow(
@@ -88,7 +111,7 @@ fun TasksScreen(theme: ThemeDef, onBack: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 for ((def, prog) in ui.achievements) {
                     val unlocked = prog >= def.target
-                    TngCard(theme, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                    TngCard(theme, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), glass = glass) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
@@ -143,7 +166,7 @@ fun TasksScreen(theme: ThemeDef, onBack: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 for (task in ui.tasks) {
                     val done = task.progress >= task.def.target
-                    TngCard(theme, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                    TngCard(theme, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), glass = glass) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(modifier = Modifier.weight(1f)) {
                                 Column {
@@ -202,13 +225,15 @@ fun TasksScreen(theme: ThemeDef, onBack: () -> Unit) {
             modifier = Modifier
                 .padding(bottom = 18.dp)
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
-                .background(theme.accent.copy(alpha = 0.9f))
+                .glass(glass, theme)
+                .border(1.dp, theme.accent.copy(alpha = 0.6f), androidx.compose.foundation.shape.RoundedCornerShape(50))
                 .clickable { onBack() }
                 .padding(horizontal = 26.dp, vertical = 12.dp)
         ) {
-            Text(stringResource(R.string.close), color = androidx.compose.ui.graphics.Color(0xFF0B0E1A),
+            Text(stringResource(R.string.close), color = theme.textPrimary,
                 fontWeight = FontWeight.Bold)
         }
+    }
     }
 }
 

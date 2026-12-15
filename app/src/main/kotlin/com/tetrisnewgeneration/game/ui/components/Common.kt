@@ -25,10 +25,31 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.tetrisnewgeneration.game.R
 import com.tetrisnewgeneration.game.themes.ThemeDef
+import com.tetrisnewgeneration.game.ui.fx.glass
+import dev.chrisbanes.haze.HazeState
 
 /**
  * Reusable UI pieces shared across screens.
+ *
+ * v1.9.0: every card / row / badge accepts an optional Haze [glass] state —
+ * when provided the surface draws the screen backdrop blurred behind it
+ * (frosted glass); without one it keeps the classic translucent surface.
  */
+
+/** Surface modifier shared by glass-enabled components. */
+private fun surfaceModifier(
+    glass: HazeState?,
+    theme: ThemeDef,
+    fallbackAlpha: Float,
+    shape: RoundedCornerShape
+): Modifier {
+    val clip = Modifier.clip(shape)
+    return if (glass != null) {
+        clip.glass(glass, theme)
+    } else {
+        clip.background(theme.surface.copy(alpha = fallbackAlpha))
+    }
+}
 
 @Composable
 fun localizedText(ar: String, en: String): String {
@@ -41,13 +62,13 @@ fun TngCard(
     theme: ThemeDef,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    glass: HazeState? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(18.dp)
     Box(
         modifier = modifier
-            .clip(shape)
-            .background(theme.surface.copy(alpha = 0.92f))
+            .then(surfaceModifier(glass, theme, 0.92f, shape))
             .border(1.dp, theme.boardBorder.copy(alpha = 0.5f), shape)
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
     ) {
@@ -90,14 +111,14 @@ fun MenuButtonRow(
     theme: ThemeDef,
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
+    glass: HazeState? = null,
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(14.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(theme.surface.copy(alpha = 0.9f))
+            .then(surfaceModifier(glass, theme, 0.9f, shape))
             .border(1.dp, theme.boardBorder.copy(alpha = 0.45f), shape)
             .clickable {
                 com.tetrisnewgeneration.game.audio.UiSounds.activate()
@@ -118,11 +139,21 @@ fun MenuButtonRow(
 }
 
 @Composable
-fun CoinBadge(theme: ThemeDef, coins: Long, modifier: Modifier = Modifier) {
+fun CoinBadge(
+    theme: ThemeDef,
+    coins: Long,
+    modifier: Modifier = Modifier,
+    glass: HazeState? = null
+) {
+    val surface = if (glass != null) {
+        Modifier.glass(glass, theme)
+    } else {
+        Modifier.background(theme.accent.copy(alpha = 0.16f))
+    }
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(50))
-            .background(theme.accent.copy(alpha = 0.16f))
+            .then(surface)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -144,9 +175,10 @@ fun StatTile(
     label: String,
     value: String,
     theme: ThemeDef,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    glass: HazeState? = null
 ) {
-    TngCard(theme = theme, modifier = modifier) {
+    TngCard(theme = theme, modifier = modifier, glass = glass) {
         Text(
             value,
             color = theme.accent,

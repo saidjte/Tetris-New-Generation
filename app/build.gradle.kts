@@ -8,14 +8,14 @@ plugins {
 
 android {
     namespace = "com.tetrisnewgeneration.game"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.tetrisnewgeneration.game"
         minSdk = 24
         targetSdk = 34
-        versionCode = 11
-        versionName = "1.8.0"
+        versionCode = 12
+        versionName = "1.9.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -81,6 +81,8 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)
     implementation(libs.navigation.compose)
+    // v1.9.0: Haze glassmorphism (frosted-glass HUD, panels and overlays).
+    implementation(libs.haze)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)

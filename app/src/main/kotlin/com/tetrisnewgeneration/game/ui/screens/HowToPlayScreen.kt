@@ -22,9 +22,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tetrisnewgeneration.game.R
+import com.tetrisnewgeneration.game.data.settings.PlayerSettings
 import com.tetrisnewgeneration.game.themes.ThemeDef
 import com.tetrisnewgeneration.game.ui.components.TngCard
 import com.tetrisnewgeneration.game.ui.components.localizedText
+import com.tetrisnewgeneration.game.ui.fx.glass
+import com.tetrisnewgeneration.game.ui.fx.glassSource
+import com.tetrisnewgeneration.game.ui.fx.rememberGlassState
 
 /**
  * Bilingual "How to play" screen: controls (buttons + optional gestures),
@@ -34,9 +38,23 @@ import com.tetrisnewgeneration.game.ui.components.localizedText
 @Composable
 fun HowToPlayScreen(
     theme: ThemeDef,
+    settings: PlayerSettings,
     onBack: () -> Unit
 ) {
+    // v1.9.0: theme backdrop blurred behind every glass section card.
+    val glass = rememberGlassState()
+
     Box(modifier = Modifier.fillMaxSize().background(theme.backgroundTop)) {
+        Box(modifier = Modifier.fillMaxSize().glassSource(glass)) {
+            if (settings.imageBackgrounds) {
+                com.tetrisnewgeneration.game.ui.fx.BackdropLayer(
+                    theme = theme,
+                    reducedMotion = settings.reducedMotion
+                )
+            } else {
+                HomeBackdrop(theme)
+            }
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -52,7 +70,7 @@ fun HowToPlayScreen(
             )
             Spacer(Modifier.height(14.dp))
 
-            SectionCard(theme, localizedText("الهدف", "Goal")) {
+            SectionCard(theme, glass = glass, title = localizedText("الهدف", "Goal")) {
                 Text(
                     localizedText(
                         "دوّر القطع المتساقطة ورتّبها لملء صفوف كاملة تُمحى قبل أن تصل القمة. كلما صفّت صفوفاً دفعة واحدة زادت النقاط، وترتفع السرعة مع المستويات.",
@@ -64,7 +82,7 @@ fun HowToPlayScreen(
                 )
             }
 
-            SectionCard(theme, localizedText("التحكم", "Controls")) {
+            SectionCard(theme, glass = glass, title = localizedText("التحكم", "Controls")) {
                 HowRow(theme, localizedText("أزرار الشاشة", "On-screen buttons"))
                 Text(
                     localizedText(
@@ -88,7 +106,7 @@ fun HowToPlayScreen(
                 )
             }
 
-            SectionCard(theme, localizedText("النقاط", "Scoring")) {
+            SectionCard(theme, glass = glass, title = localizedText("النقاط", "Scoring")) {
                 ScoreRow(theme, localizedText("صف واحد / صفان / ثلاثة", "Single / Double / Triple"), "100 / 300 / 500")
                 ScoreRow(theme, localizedText("تصفية رباعية (تتريس)", "Tetris (4 rows)"), "800")
                 ScoreRow(theme, localizedText("سبين T كامل (بدون صفوف/صف/صفان)", "Full T-Spin (0/1/2 lines)"), "400 / 800 / 1200")
@@ -107,7 +125,7 @@ fun HowToPlayScreen(
                 )
             }
 
-            SectionCard(theme, localizedText("أنماط اللعب", "Game modes")) {
+            SectionCard(theme, glass = glass, title = localizedText("أنماط اللعب", "Game modes")) {
                 Text(
                     localizedText(
                         "11 نمطاً: كلاسيكي وماراثون ولعب سريع وتحديات وسباق وقت وبقاء وسرعة قصوى وألغاز واسترخاء ومغامرة وممارسة — لكل نمط هدفه وقواعده الخاصة، والمتابعة تعيد آخر جولة كما تركتها.",
@@ -137,9 +155,10 @@ fun HowToPlayScreen(
 private fun SectionCard(
     theme: ThemeDef,
     title: String,
+    glass: dev.chrisbanes.haze.HazeState? = null,
     content: @Composable () -> Unit
 ) {
-    TngCard(theme = theme, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+    TngCard(theme = theme, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), glass = glass) {
         Text(
             title,
             color = theme.accent,
