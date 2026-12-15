@@ -18,7 +18,7 @@
 
 Grab the latest installable APK from **[GitHub Releases](../../releases)**:
 
-1. Open the [Releases page](../../releases) and download the APK from the **latest release** (currently v1.9.0).
+1. Open the [Releases page](../../releases) and download the APK from the **latest release** (currently v1.10.0).
 2. On your Android phone, open the file and allow *Install unknown apps* for your browser/file manager if asked.
 3. Install and play — no account, no internet, no ads.
 
@@ -61,6 +61,8 @@ You can also build it yourself (see below) or download the APK artifact from any
 - **Rebuilt gameplay music (v1.8.0)** — the in-round themes are now original, modern chiptune-EDM arrangements of the public-domain Korobeiniki melody in an energetic Tetris-99-like style: a 149 BPM main theme (build-up → theme ×2 → half-time bridge → turnaround run) and a faster 162 BPM danger variant, rendered as OGG for gap-free MediaPlayer loops — and a ~6MB lighter APK.
 - **واجهة زجاجية مصنّرة (v1.9.0)** — تكامل مكتبة [Haze](https://github.com/chrisbanes/haze): شرائح HUD وأزرار التحكم وصناديق Hold/Next على شاشة اللعب، وكل بطاقة وشارة في القوائم والمتجر، أصبحت زجاجاً مصنّراً يموّه خلفية الثيم خلفه؛ وشاشا الإيقاف وملخص الجولة تُظهران الجولة المتجمدة مموّهة خلف لوح زجاجي. على أندرويد 12+ ضباب حقيقي وعلى الأقدم طبقة احتياطية بنفس ألوان الثيم.
 - **Haze glassmorphism UI (v1.9.0)** — the [Haze](https://github.com/chrisbanes/haze) library turns the HUD chips, control pad and Hold/Next boxes on the play screen, plus every card, coin badge and back pill across all menus, into frosted glass that blurs the theme backdrop behind it; the pause and round-summary sheets blur the whole frozen round. Real blur on Android 12+, graceful theme-tinted scrim on older devices.
+- **واجهة بإحساس المحركات (v1.10.0)** — بتقنيات تصميم الألعاب الحديثة على أساس رياضيات محرك KorGE (`korlibs-math` 6): تجميد لحظة الصدمة (hit-stop) على التتريس وT-سبين واللوح المثالي مع بقاء التحكم حياً، نبضة تكبير للوح على كل إسقاط صلب وتتريس بمنحنى ارتداد korlibs، وضوء هبوط يضيء خلايا القطعة المثبتة للتو.
+- **Engine-grade game feel (v1.10.0)** — modern game-design techniques driven by the KorGE engine's easing foundation (`korlibs-math` 6): a brief **hit-stop** freezes the falling clock on Tetris/T-spin/perfect-clear moments while steering stays live, a **zoom punch** (korlibs `EASE_OUT_BACK` recoil) weights every hard drop and Tetris+, and a **lock flash** lights the cells that just landed on a korlibs `EASE_OUT` decay.
 - **Local store** — 13 visual themes (Neon Cyber, Galaxy, Aurora, Minimal, Retro Arcade, Crystal, Lava, Ocean, Monochrome, Golden, Nature, Pixel Art + default), 6 block packs and 5 effect packs (each with a distinct particle look: sparks, burst, trail, shatter, confetti). Sounds are **not** sold — since v1.7.0 the T99 recordings are the free base sound for everyone. Bought with locally earned coins; atomic purchase logic can never double-charge. Catalog lives in `assets/store.json` (prices editable without code changes).
 - **Progression** — XP/levels, coins, 16 permanent achievements, 3 rotating daily tasks, per-mode best scores, lifetime statistics and a post-round summary with rewards.
 - **Audio** — the T99 sound pack (22 real arcade recordings — the base and only SFX identity since v1.7.0, with a tested fallback chain covering every event inside the pack), the 275-clip announcer, 13 UI click-sounds and the music tracks (menu theme + the v1.8.0 original in-style Korobeiniki arrangements for normal and danger rounds; zen keeps its calm loop). Separate volume controls for SFX, announcer and music, auto-pause on background. All files are bundled locally — nothing is streamed or downloaded.
@@ -74,7 +76,7 @@ You can also build it yourself (see below) or download the APK artifact from any
 | Layer | Choice |
 |---|---|
 | Language | Kotlin 2.0.21 |
-| UI | Jetpack Compose (BOM 2025.06.01) + Material 3 + Haze 1.6.2 glassmorphism, Canvas-based playfield |
+| UI | Jetpack Compose (BOM 2025.06.01) + Material 3 + Haze 1.6.2 glassmorphism + korlibs-math 6 (KorGE easing), Canvas-based playfield |
 | Architecture | Single-activity, MVVM (`ViewModel` + `StateFlow`), manual DI container |
 | Async | Kotlin Coroutines |
 | Persistence | Room 2.6.1 (scores, stats, achievements, purchases, progress) + DataStore 1.1.1 (settings, wallet, session) |

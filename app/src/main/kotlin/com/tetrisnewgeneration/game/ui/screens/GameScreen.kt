@@ -70,6 +70,7 @@ import com.tetrisnewgeneration.game.themes.ParticleStyle
 import com.tetrisnewgeneration.game.themes.ThemeDef
 import com.tetrisnewgeneration.game.ui.components.BoardCanvas
 import com.tetrisnewgeneration.game.ui.components.DropTrailFx
+import com.tetrisnewgeneration.game.ui.components.LockFlashFx
 import com.tetrisnewgeneration.game.ui.components.MiniPiece
 import com.tetrisnewgeneration.game.ui.components.Particle
 import com.tetrisnewgeneration.game.ui.components.RowFlash
@@ -78,6 +79,7 @@ import com.tetrisnewgeneration.game.ui.components.ShockwaveFx
 import com.tetrisnewgeneration.game.ui.components.localizedText
 import com.tetrisnewgeneration.game.ui.fx.CountdownSteps
 import com.tetrisnewgeneration.game.ui.fx.FxMath
+import com.tetrisnewgeneration.game.ui.fx.GameFeel
 import com.tetrisnewgeneration.game.ui.fx.glass
 import com.tetrisnewgeneration.game.ui.fx.glassSource
 import com.tetrisnewgeneration.game.ui.fx.rememberGlassState
@@ -143,6 +145,14 @@ fun GameScreen(
     var shakeElapsed by remember { mutableStateOf(Float.MAX_VALUE) }
     var shakeAmp by remember { mutableStateOf(0f) }
     var shakeDur by remember { mutableStateOf(0f) }
+    // v1.10.0: board zoom punch — hard drops and Tetris+ impacts peak
+    // instantly, then settle on a korlibs EASE_OUT_BACK recoil.
+    var punchScale by remember { mutableStateOf(1f) }
+    var punchElapsed by remember { mutableStateOf(Float.MAX_VALUE) }
+    var punchAmp by remember { mutableStateOf(0f) }
+    var punchDur by remember { mutableStateOf(0f) }
+    // v1.10.0: landing light over the just-locked cells.
+    val lockFlashes = remember { mutableStateListOf<LockFlashFx>() }
     var countdownLabel by remember { mutableStateOf<String?>(null) }
 
     fun haptic() {
@@ -298,6 +308,15 @@ fun GameScreen(
                     t.elapsedMs += dtMs
                     if (t.elapsedMs >= FxMath.TRAIL_DURATION_MS) trailIt.remove()
                 }
+                val lockIt = lockFlashes.iterator()
+                while (lockIt.hasNext()) {
+                    val f = lockIt.next()
+                    f.elapsedMs += dtMs
+                    if (f.elapsedMs >= GameFeel.LOCK_FLASH_MS) lockIt.remove()
+                }
+                // v1.10.0: advance the board zoom punch (korlibs-eased recoil).
+                if (punchElapsed < punchDur) punchElapsed += dtMs
+                punchScale = GameFeel.punchScale(punchElapsed, punchDur, punchAmp)
                 if (shakeElapsed < shakeDur) {
                     shakeElapsed += dtMs
                     val off = FxMath.shakeOffset(shakeElapsed, shakeDur, shakeAmp)
@@ -337,6 +356,30 @@ fun GameScreen(
     LaunchedEffect(ui.lockSeq) {
         if (ui.lockSeq == 0 || reducedMotion) return@LaunchedEffect
         spawnImpactDust(particles, ui.lockCells, theme, fxIntensity)
+    }
+
+    // v1.10.0: zoom punch on every hard drop (small) and Tetris+ clears
+    // (big). Reduced motion keeps the board perfectly still.
+    LaunchedEffect(ui.trailSeq) {
+        if (ui.trailSeq == 0 || reducedMotion) return@LaunchedEffect
+        punchAmp = GameFeel.PUNCH_DROP_AMP
+        punchDur = GameFeel.PUNCH_DROP_MS
+        punchElapsed = 0f
+    }
+    LaunchedEffect(ui.clearSeq) {
+        if (ui.clearSeq == 0 || reducedMotion) return@LaunchedEffect
+        if (ui.clearedRows.size >= 4) {
+            punchAmp = GameFeel.PUNCH_BIG_AMP
+            punchDur = GameFeel.PUNCH_BIG_MS
+            punchElapsed = 0f
+        }
+    }
+    // v1.10.0: landing light over the just-locked cells (opacity-only, so it
+    // runs even under reduced motion, like the cleared-row beams).
+    LaunchedEffect(ui.lockSeq) {
+        if (ui.lockSeq == 0) return@LaunchedEffect
+        lockFlashes.add(LockFlashFx(ui.lockCells.map { it.first to it.second }))
+        if (lockFlashes.size > 3) lockFlashes.removeAt(0)
     }
 
     // Pause on app background; save session.
@@ -455,7 +498,8 @@ fun GameScreen(
 
                 // The board shares the weighted middle slot; full-screen
                 // gestures are handled by the layer at the bottom of the root box.
-                // graphicsLayer applies the v1.3.0 screen shake (C4).
+                // graphicsLayer applies the v1.3.0 screen shake (C4) and the
+                // v1.10.0 korlibs-eased zoom punch.
                 // v1.5.0 (V6): the asset-pack frame is used for EVERY theme,
                 // tinted with the theme border colour so each theme stamps
                 // its mark on the board frame itself.
@@ -463,6 +507,8 @@ fun GameScreen(
                     modifier = Modifier.weight(1f).fillMaxHeight().graphicsLayer {
                         translationX = shakeX
                         translationY = shakeY
+                        scaleX = punchScale
+                        scaleY = punchScale
                     }
                 ) {
                     androidx.compose.foundation.Image(
@@ -509,6 +555,7 @@ fun GameScreen(
                         },
                         activeRotation = ui.activeRotation,
                         dropTrails = dropTrails,
+                        lockFlashes = lockFlashes,
                         dangerActive = ui.dangerActive,
                         dangerRows = ui.dangerRows,
                         fxIntensity = fxIntensity,

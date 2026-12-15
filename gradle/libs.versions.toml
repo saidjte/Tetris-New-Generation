@@ -5,6 +5,7 @@ ksp = "2.0.21-1.0.25"
 composeBom = "2025.06.01"
 activityCompose = "1.10.1"
 haze = "1.6.2"
+korlibsMath = "6.0.0"
 navigationCompose = "2.8.2"
 lifecycle = "2.8.6"
 room = "2.6.1"
@@ -31,6 +32,10 @@ compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 compose-material-icons = { group = "androidx.compose.material", name = "material-icons-core" }
 navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
 haze = { group = "dev.chrisbanes.haze", name = "haze", version.ref = "haze" }
+# v1.10.0: the KorGE engine's easing/math foundation (korlibs 6), consumed
+# per-target because korlibs 6 publishes platform artifacts separately.
+korlibs-math-android = { group = "com.soywiz", name = "korlibs-math-android", version.ref = "korlibsMath" }
+korlibs-math-jvm = { group = "com.soywiz", name = "korlibs-math-jvm", version.ref = "korlibsMath" }
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }

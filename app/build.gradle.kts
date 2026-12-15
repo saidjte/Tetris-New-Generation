@@ -14,8 +14,8 @@ android {
         applicationId = "com.tetrisnewgeneration.game"
         minSdk = 24
         targetSdk = 34
-        versionCode = 12
-        versionName = "1.9.0"
+        versionCode = 13
+        versionName = "1.10.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -83,6 +83,10 @@ dependencies {
     implementation(libs.navigation.compose)
     // v1.9.0: Haze glassmorphism (frosted-glass HUD, panels and overlays).
     implementation(libs.haze)
+    // v1.10.0: KorGE engine foundation math (korlibs) drives the game-feel
+    // easing curves; the -jvm variant keeps the unit tests on the JVM.
+    implementation(libs.korlibs.math.android)
+    testImplementation(libs.korlibs.math.jvm)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)

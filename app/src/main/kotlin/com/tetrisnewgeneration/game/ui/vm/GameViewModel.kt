@@ -288,6 +288,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         music.play(MusicEngine.Track.MENU)
     }
 
+    // v1.10.0: remaining hit-stop budget — while positive, the falling clock
+    // is frozen (gravity and round timer) but inputs keep steering.
+    private var hitStopRemainingMs = 0L
+
     private suspend fun runLoop() {
         val eng = engine ?: return
         var last = System.nanoTime()
@@ -312,7 +316,16 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             val now = System.nanoTime()
             val dt = (now - last) / 1_000_000
             last = now
-            eng.tick(dt)
+            // v1.10.0: hit-stop — freeze the falling clock while the budget
+            // lasts by feeding the engine a zero-length tick; queued inputs
+            // were already drained above, so steering stays live mid-freeze.
+            val effectiveDt = if (hitStopRemainingMs > 0L) {
+                hitStopRemainingMs = (hitStopRemainingMs - dt).coerceAtLeast(0L)
+                0L
+            } else {
+                dt
+            }
+            eng.tick(effectiveDt)
             // A4: single time-warning beep in the final 10 seconds of timed modes.
             if (!timeWarned) {
                 val left = eng.timeLeftMs
@@ -463,6 +476,17 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                         event.lines >= 4 -> pushShake(8f, 320L)
                         event.tspinKind == TSpinKind.FULL -> pushShake(6f, 260L)
                         event.tspinKind == TSpinKind.MINI -> pushShake(4f, 200L)
+                    }
+                    // v1.10.0: hit-stop freezes the falling clock on the
+                    // biggest moments so the impact lands — not in zen mode,
+                    // which is deliberately clockless calm.
+                    if (engine?.config?.zenMode != true) {
+                        hitStopRemainingMs = com.tetrisnewgeneration.game.ui.fx.GameFeel.hitStopMs(
+                            perfectClear = event.perfectClear,
+                            lines = event.lines,
+                            tspinKind = event.tspinKind,
+                            backToBack = event.backToBack
+                        )
                     }
                     // v1.4.0: tiered SFX — the T99 pack has a distinct sound
                     // per clear size and T-spin tier; older packs fall back.

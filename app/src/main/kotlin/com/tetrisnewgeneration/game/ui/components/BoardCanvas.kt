@@ -29,6 +29,7 @@ import com.tetrisnewgeneration.game.themes.BackgroundFx
 import com.tetrisnewgeneration.game.themes.ParticleStyle
 import com.tetrisnewgeneration.game.themes.ThemeDef
 import com.tetrisnewgeneration.game.ui.fx.FxMath
+import com.tetrisnewgeneration.game.ui.fx.GameFeel
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -74,6 +75,15 @@ class DropTrailFx(val spec: com.tetrisnewgeneration.game.ui.fx.TrailSpec) {
 }
 
 /**
+ * v1.10.0: bright flash over the cells of the piece that just locked —
+ * the "landing light" that makes every placement read instantly.
+ * [cells] are board coordinates (including the 2 buffer rows).
+ */
+class LockFlashFx(val cells: List<Pair<Int, Int>>) {
+    var elapsedMs: Float = 0f
+}
+
+/**
  * High-performance playfield renderer: grid, locked cells, ghost piece, active
  * piece, background FX, particles and flashes. One Canvas, no per-frame
  * allocations beyond particles.
@@ -110,6 +120,7 @@ fun BoardCanvas(
     activePieceOrigin: Pair<Int, Int>? = null,
     activeRotation: Int = 0,
     dropTrails: List<DropTrailFx> = emptyList(),
+    lockFlashes: List<LockFlashFx> = emptyList(),
     dangerActive: Boolean = false,
     dangerRows: Int = 0,
     fxIntensity: Float = 1f,
@@ -325,6 +336,24 @@ fun BoardCanvas(
                 size = Size(w, height * 0.5f),
                 cornerRadius = CornerRadius(4f, 4f)
             )
+        }
+
+        // Locked-piece landing light (v1.10.0): the cells that just locked
+        // light up white and burn off on a korlibs EASE_OUT decay.
+        for (lockFlash in lockFlashes) {
+            val progress = (lockFlash.elapsedMs / GameFeel.LOCK_FLASH_MS).coerceIn(0f, 1f)
+            val alpha = GameFeel.lockFlashAlpha(progress)
+            if (alpha <= 0f) continue
+            for ((col, rowBuf) in lockFlash.cells) {
+                val row = rowBuf - 2 // buffer offset
+                if (row < 0 || row >= visibleRows) continue
+                drawRoundRect(
+                    color = Color.White.copy(alpha = alpha),
+                    topLeft = Offset(offsetX + col * cell + cell * 0.06f, offsetY + row * cell + cell * 0.06f),
+                    size = Size(cell * 0.88f, cell * 0.88f),
+                    cornerRadius = CornerRadius(4f, 4f)
+                )
+            }
         }
 
         // Shockwave rings (v1.3.0, C5).
