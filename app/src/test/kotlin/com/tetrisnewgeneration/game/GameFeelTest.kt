@@ -2,7 +2,7 @@ package com.tetrisnewgeneration.game
 
 import com.tetrisnewgeneration.game.engine.TSpinKind
 import com.tetrisnewgeneration.game.ui.fx.GameFeel
-import korlibs.math.interpolation.Easings
+import korlibs.math.interpolation.EasingCubic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -74,10 +74,12 @@ class GameFeelTest {
 
     @Test
     fun `korlibs easings behave on the endpoints`() {
-        assertEquals(0f, Easings.EASE_OUT(0f), 1e-4f)
-        assertEquals(1f, Easings.EASE_OUT(1f), 1e-4f)
-        assertEquals(0f, Easings.EASE_OUT_BACK(0f), 1e-4f)
-        assertEquals(1f, Easings.EASE_OUT_BACK(1f), 1e-4f)
-        assertTrue(Easings.EASE_OUT_BACK(0.75f) > 1f) // the recoil overshoot
+        val decay = EasingCubic(0.215f, 0.61f, 0.355f, 1f)
+        assertEquals(0f, decay(0f), 1e-4f)
+        assertEquals(1f, decay(1f), 1e-4f)
+        val recoil = EasingCubic(0.34f, 1.56f, 0.64f, 1f)
+        assertEquals(0f, recoil(0f), 1e-4f)
+        assertEquals(1f, recoil(1f), 1e-4f)
+        assertTrue(recoil(0.75f) > 1f) // the recoil overshoot
     }
 }
